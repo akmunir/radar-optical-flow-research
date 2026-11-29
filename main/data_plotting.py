@@ -3,7 +3,7 @@ import numpy as np
 from scipy.signal import find_peaks
 import math
 
-fileName = "./output/t1_data_v7_bob_47cm"
+fileName = "./output/t1_data_v10_measurement"
 
 x0Axis = []
 x1Axis = []
@@ -208,7 +208,7 @@ def getMeanIQValues(subsweep):
     #print(temp.items())
     return temp
 plt.clf()
-base0, base1 = getBaselineSweep("./output/t1_data_v7_empty_scene.txt")
+base0, base1 = getBaselineSweep("./output/t1_data_v10_baseline.txt")
 plotSweepsAvg(fileName + ".txt",  base0, base1)
 #print("b: " + str(len(baselineY0Axis)))
 
