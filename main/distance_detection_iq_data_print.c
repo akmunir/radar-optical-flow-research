@@ -136,6 +136,7 @@ static void print_iq_data(const acc_config_t        *sensor_config,
 			/* Print the point distance, in meters */
 			float distance = acc_processing_points_to_meter(start_point + point_idx * step_length);
 			printf("%" PRIfloat ", [", ACC_LOG_FLOAT_TO_INTEGER(distance));
+			
 			fprintf(fileptr, "%" PRIfloat ", [", ACC_LOG_FLOAT_TO_INTEGER(distance));
 
 			/* Perform a coherent mean calculation for the point over sweeps per frame */

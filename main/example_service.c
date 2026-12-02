@@ -44,13 +44,13 @@
 #define SENSOR_ID          (1U)
 #define SENSOR_TIMEOUT_MS  (1000U)
 #define MAX_DATA_ENTRY_LEN (15U) // "-32000+-32000i" + zero termination
-#define MAX_SWEEP_POINTS (90)
+#define MAX_SWEEP_POINTS (260U)
 
 FILE *fileptrBaseline;
 FILE *fileptrMeasure;
 struct timespec start_time;
 char *logFile1 = "./output/t1_data_v10_baseline.txt";
-char *logFile2 = "./output/t1_data_v10_measurement.txt";
+char *logFile2 = "./output/t1_data_v11_measurement.txt";
 
 typedef struct {
 	float real[MAX_SWEEP_POINTS];
@@ -71,7 +71,7 @@ static void cleanup(acc_config_t *config, acc_processing_t *processing, acc_sens
 
 static void log_radar_measurements(const acc_config_t        *config,
                           acc_processing_result_t   *processing_result,
-                          acc_processing_metadata_t *processing_metadata, iq_baseline_t *baseline);
+                          acc_processing_metadata_t *processing_metadata, iq_baseline_t *baseline, FILE *fileptr);
 
 struct timespec getElapsedTime(struct timespec start, struct timespec end);	
 
@@ -81,35 +81,39 @@ int main(int argc, char *argv[]);
 
 
 static void record_baseline(iq_baseline_t             *baseline,
-                                const acc_int16_complex_t *frame,
-                                uint16_t                   sweeps_per_frame) {
+                            const acc_int16_complex_t *frame,
+                            uint16_t                   sweeps_per_frame)
+{
+	for (uint16_t i = 0; i < baseline->sweep_length; i++)
+	{
+		
+		float r_sum = 0.0f;
+		float i_sum = 0.0f;
 
-	float r_sum = 0.0f;
-	float i_sum = 0.0f;								
-	for (uint16_t i = 0; i < baseline->sweep_length; i++) {
-
-		for (uint16_t s = 0; s < sweeps_per_frame; s++) {
-			for (uint16_t j = 0; j < baseline->sweep_length; j++) {
-				uint16_t point_offset  = i * baseline->sweep_length + s;
-				r_sum += (float)frame[point_offset].real;
-				i_sum += (float)frame[point_offset].imag;
-			}
-			baseline->real[i] += r_sum;
-			baseline->imag[i] += i_sum;
-			r_sum = i_sum = 0;
+		for (uint16_t s = 0; s < sweeps_per_frame; s++)
+		{
+			uint16_t point_offset = s * baseline->sweep_length + i;
+			r_sum += (float)frame[point_offset].real;
+			i_sum += (float)frame[point_offset].imag;
+			
 		}
+
+		baseline->real[i] += r_sum / (float)sweeps_per_frame;
+		baseline->imag[i] += i_sum / (float)sweeps_per_frame;
 	}
+
 	baseline->frames_collected++;
-	if (baseline->frames_collected >= baseline->frames_required) {
+
+	if (baseline->frames_collected >= baseline->frames_required)
+	{
 		for (uint16_t i = 0; i < baseline->sweep_length; i++)
 		{
 			baseline->real[i] /= (float)baseline->frames_required;
 			baseline->imag[i] /= (float)baseline->frames_required;
 		}
+		baseline->complete = true;
+		printf("Baseline Recorded, 10 seconds to add object\n");
 	}
-	baseline->complete = true;
-	printf("Baseline Recorded, Introduce Object");
-
 }
 
 
@@ -124,7 +128,6 @@ int main(int argc, char *argv[])
 	uint32_t                  buffer_size = 0;
 	acc_processing_metadata_t proc_meta;
 	acc_processing_result_t   proc_result;
-
 	fileptrBaseline = fopen(logFile1, "w");
 	fileptrMeasure = fopen(logFile2, "w");
 
@@ -199,22 +202,23 @@ int main(int argc, char *argv[])
 		printf("current timestamp fail");
 		return 0;
 	}
-	iq_baseline_t *baseline = {0};
-	baseline->sweep_length = 0;
+	iq_baseline_t baseline = {0};
+	baseline.sweep_length = 0;
 	for (uint8_t i = 0; i < acc_config_num_subsweeps_get(config); i++) {
-		baseline->sweep_length += acc_config_subsweep_num_points_get(config, i);
+		baseline.sweep_length += acc_config_subsweep_num_points_get(config, i);
 	}
-	baseline->frames_required = 100U;
-	baseline->complete = false;
-	baseline->frames_collected = 0;
+	baseline.frames_required = 100U;
+	baseline.complete = false;
+	baseline.frames_collected = 0;
+	bool addPeriod = false;
 	struct timespec temp;
 	struct timespec elapsed = getElapsedTime(start_time, curr_time);
 	double elapsedTime = (elapsed.tv_sec + (double)elapsed.tv_nsec) / 1000000000.0;
 	printf("elapsed seconds: %.6f \n elapsed nanoseconds: %.6f \n", elapsed.tv_sec, (double)elapsed.tv_nsec);
 
 	// collect measurements until baseline recording is complete
-	printf("Empty Scene Required for 2 Seconds");
-	while (!baseline->complete) {
+	printf("Empty Scene Required for 2 Seconds\n");
+	while (!baseline.complete) {
 		if (!acc_sensor_measure(sensor))
 		{
 			printf("acc_sensor_measure failed\n");
@@ -255,14 +259,15 @@ int main(int argc, char *argv[])
 			}
 
 			printf("The sensor was successfully re-calibrated.\n");
-		}		
+		}
+		record_baseline(&baseline, proc_result.frame, acc_config_sweeps_per_frame_get(config));
 	}
 
 	if (clock_gettime(CLOCK_MONOTONIC, &start_time) != 0) {
 		printf("start timestamp fail");
 		return 0;
 	}
-	while (elapsedTime < 10.0)
+	while (elapsedTime < 20.0)
 	{
 		if (!acc_sensor_measure(sensor))
 		{
@@ -307,7 +312,10 @@ int main(int argc, char *argv[])
 		}
 		else
 		{
-			log_radar_measurements(config, &proc_result, &proc_meta, &baseline);
+			if (!(elapsedTime < 15.0)) {
+				printf("measuring \n");
+				log_radar_measurements(config, &proc_result, &proc_meta, &baseline, fileptrMeasure);
+			}
 			//print_data(proc_result.frame, proc_meta.frame_data_length);
 		}
 		if (clock_gettime(CLOCK_MONOTONIC, &curr_time) != 0) {
@@ -316,12 +324,12 @@ int main(int argc, char *argv[])
 		}
 		elapsed = getElapsedTime(start_time, curr_time);
 		elapsedTime = elapsed.tv_sec + (elapsed.tv_nsec / 1000000000.0);
-		printf("elapsed total: %.6fs \n", elapsedTime);
+		//printf("elapsed total: %.6fs \n", elapsedTime);
 	}
 
 	cleanup(config, processing, sensor, buffer);
 
-	printf("Application finished OK\n");
+	//printf("Application finished OK\n");
 
 	return EXIT_SUCCESS;
 }
@@ -338,7 +346,7 @@ static void set_config(acc_config_t *config)
 	acc_config_subsweep_hwaas_set(config, 16, 0);
 	acc_config_subsweep_receiver_gain_set(config, 16, 0);
 
-	// Subsweep 1: ~0.40 m to ~1.00 m in 2.0 cm steps
+	// Subsweep 1: 0.40 m to 1.00 m in 2.0 cm steps
 	acc_config_subsweep_start_point_set(config, 160, 1);   // 160 * 2.5 mm ≈ 0.40 m
 	acc_config_subsweep_step_length_set(config, 4, 1);     // 2.0 cm spacing
 	acc_config_subsweep_num_points_set(config, 61, 1);     // 160 + 30*8 = 400 -> ~1.00 m
@@ -411,7 +419,8 @@ static void print_data(acc_int16_complex_t *data, uint16_t data_length)
 static void log_radar_measurements(const acc_config_t        *config,
                                    acc_processing_result_t   *processing_result,
                                    acc_processing_metadata_t *processing_metadata,
-                                   iq_baseline_t             *baseline)
+                                   iq_baseline_t             *baseline,
+								   FILE *fileptr)
 {
 	/* Get the iq data frame from the processing result */
 	acc_int16_complex_t *frame = processing_result->frame;
@@ -422,12 +431,12 @@ static void log_radar_measurements(const acc_config_t        *config,
 	uint16_t        sweep_length     = processing_metadata->frame_data_length / sweeps_per_frame;
 	struct timespec timestamp;
 
-	fprintf(fileptrMeasure, "BEGIN:Distance(m), [Frame], Amplitude, Timestamp\n");
+	fprintf(fileptr, "BEGIN:Distance(m), [Frame], Amplitude, Timestamp\n");
 
 	/* Loop over all subsweeps */
 	for (uint8_t subsweep_idx = 0; subsweep_idx < num_subsweeps; subsweep_idx++)
 	{
-		fprintf(fileptrMeasure, "subsweep %i start\n", subsweep_idx);
+		fprintf(fileptr, "subsweep %i start\n", subsweep_idx);
 
 		/* Get information about the start point and step length from the sensor config */
 		int32_t  start_point = acc_config_subsweep_start_point_get(config, subsweep_idx);
@@ -443,13 +452,13 @@ static void log_radar_measurements(const acc_config_t        *config,
 			/* Print the point distance, in meters */
 			float    distance       = acc_processing_points_to_meter(start_point + point_idx * step_length);
 			uint16_t point_in_sweep = subsweep_offset + point_idx;
-			fprintf(fileptrMeasure, "%" PRIfloat ", [", ACC_LOG_FLOAT_TO_INTEGER(distance));
+			fprintf(fileptr, "%" PRIfloat ", [", ACC_LOG_FLOAT_TO_INTEGER(distance));
 
 			/* Accumulate subtracted IQ values across sweeps in this frame */
 			float diff_real_acc = 0.0f;
 			float diff_imag_acc = 0.0f;
 
-			/* Loop over all sweeps in sweeps_per_frame */
+			// Loop over all sweeps in sweeps_per_frame */
 			for (uint16_t sweep_idx = 0; sweep_idx < sweeps_per_frame; sweep_idx++)
 			{
 				uint16_t point_offset = sweep_idx * sweep_length + point_in_sweep;
@@ -460,7 +469,7 @@ static void log_radar_measurements(const acc_config_t        *config,
 				diff_real_acc += diff_real;
 				diff_imag_acc += diff_imag;
 
-				/* Round to integers for logging purposes and handle the sign for imag */
+				//round before logging
 				int32_t out_real = (int32_t)lroundf(diff_real);
 				int32_t out_imag = (int32_t)lroundf(diff_imag);
 				char    sign     = '+';
@@ -472,7 +481,7 @@ static void log_radar_measurements(const acc_config_t        *config,
 				}
 
 				/* Print subtracted IQ point */
-				fprintf(fileptrMeasure, "%" PRIi32 "%c%" PRIi32 "i%s",
+				fprintf(fileptr, "%" PRIi32 "%c%" PRIi32 "i%s",
 				        out_real, sign, out_imag,
 				        ((sweep_idx + 1 == sweeps_per_frame) ? "" : ", "));
 			}
@@ -490,13 +499,13 @@ static void log_radar_measurements(const acc_config_t        *config,
 			double          time = temp.tv_sec + (temp.tv_nsec / 1000000000.0);
 
 			/* Print the point absolute value and timestamp */
-			fprintf(fileptrMeasure, "], %" PRIu32 ",  %.9fs\n", iq_point_abs, time);
+			fprintf(fileptr, "], %" PRIu32 ",  %.9fs\n", iq_point_abs, time);
 		}
 
-		fprintf(fileptrMeasure, "subsweep %i end\n", subsweep_idx);
+		fprintf(fileptr, "subsweep %i end\n", subsweep_idx);
 	}
 
-	fprintf(fileptrMeasure, "END:Distance(m), [Frame], Amplitude, Timestamp\n");
+	fprintf(fileptr, "END:Distance(m), [Frame], Amplitude, Timestamp\n");
 }
 
 
@@ -543,5 +552,10 @@ static void cleanup(acc_config_t *config, acc_processing_t *processing, acc_sens
 	{
 		fclose(fileptrMeasure);
 		fileptrMeasure = NULL;
+	}
+	if (fileptrBaseline != NULL)
+	{
+		fclose(fileptrBaseline);
+		fileptrBaseline = NULL;
 	}
 }

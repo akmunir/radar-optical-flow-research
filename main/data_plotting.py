@@ -3,7 +3,7 @@ import numpy as np
 from scipy.signal import find_peaks
 import math
 
-fileName = "./output/t1_data_v10_measurement"
+fileName = "./output/t1_data_v11_measurement"
 
 x0Axis = []
 x1Axis = []
@@ -60,7 +60,7 @@ def getBaselineSweep(f):
     baselineSubsweep1 = getMeanIQValues(subsweep1)
     return baselineSubsweep0, baselineSubsweep1
 
-def plotSweepsAvg(f, baselineSubsweep0, baselineSubsweep1):
+def plotSweepsAvg(f):
     distance = ""
     IQVal = ""
     subsweep0 = {}
@@ -116,15 +116,15 @@ def plotSweepsAvg(f, baselineSubsweep0, baselineSubsweep1):
     print(subsweep0.items())
     for key, value in subsweep0.items():
         x0Axis.append(key)
-        newITerm = newSubsweep0[key][0] - baselineSubsweep0[key][0]
-        newQTerm = newSubsweep0[key][1] - baselineSubsweep0[key][1]
+        newITerm = newSubsweep0[key][0]
+        newQTerm = newSubsweep0[key][1]
         amplitude = math.sqrt((newITerm ** 2) + (newQTerm ** 2));
         y0Axis.append(amplitude)
 
     for key, value in subsweep1.items():
         x1Axis.append(key)
-        newITerm = newSubsweep1[key][0] - baselineSubsweep1[key][0]
-        newQTerm = newSubsweep1[key][1] - baselineSubsweep1[key][1]
+        newITerm = newSubsweep1[key][0]
+        newQTerm = newSubsweep1[key][1]
         amplitude = math.sqrt((newITerm ** 2) + (newQTerm ** 2));
         y1Axis.append(amplitude)    
 
@@ -149,6 +149,7 @@ def plotSweepsAvg(f, baselineSubsweep0, baselineSubsweep1):
     axs[0].set_title("Mean Subsweep 0")
     axs[0].set_xlabel("Distance (cm)")
     axs[0].set_ylabel("Amplitude")
+    axs[0].set_yticks([0, 10, 20, 30, 40, 50, 60, 70, 80])
     maxAmplitude = np.max(y1Axis);
     #axs[1].set_yticks([0, 10, 20, 30, 40, 50, 60, 70, 80])
     #axs[1].set_xticks(np.arange(0, 150, 10)) 
@@ -157,6 +158,7 @@ def plotSweepsAvg(f, baselineSubsweep0, baselineSubsweep1):
     axs[1].set_title("Mean Subsweep 1")
     axs[1].set_xlabel("Distance (cm)")
     axs[1].set_ylabel("Amplitude")
+    axs[1].set_yticks([0, 10, 20, 30, 40, 50, 60, 70, 80])
     points = find_peaks(y1Axis, height = 50)
     for i in points[0]: 
         axs[1].plot(x1Axis[i], y1Axis[i], "x", color="red")
@@ -208,7 +210,7 @@ def getMeanIQValues(subsweep):
     #print(temp.items())
     return temp
 plt.clf()
-base0, base1 = getBaselineSweep("./output/t1_data_v10_baseline.txt")
-plotSweepsAvg(fileName + ".txt",  base0, base1)
+# base0, base1 = getBaselineSweep("./output/t1_data_v10_baseline.txt")
+plotSweepsAvg(fileName + ".txt")
 #print("b: " + str(len(baselineY0Axis)))
 
