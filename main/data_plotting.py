@@ -133,7 +133,7 @@ def plotSweepsAvg(f):
 
     plt.figure(1)
     fig, axs = plt.subplots(2, 1, figsize=(10, 6))
-    maxAmplitude = np.max(y0Axis);
+    #maxAmplitude = np.max(y0Axis);
     #axs[0].set_yticks([0, 10, 20, 30, 40, 50, 60, 70, 80])
     #axs[0].set_xticks(np.arange(0, 1.5, 0.1))
     points = find_peaks(y0Axis, height = 50)
@@ -150,7 +150,7 @@ def plotSweepsAvg(f):
     axs[0].set_xlabel("Distance (cm)")
     axs[0].set_ylabel("Amplitude")
     axs[0].set_yticks([0, 10, 20, 30, 40, 50, 60, 70, 80])
-    maxAmplitude = np.max(y1Axis);
+    #maxAmplitude = np.max(y1Axis);
     #axs[1].set_yticks([0, 10, 20, 30, 40, 50, 60, 70, 80])
     #axs[1].set_xticks(np.arange(0, 150, 10)) 
     #axs[1].set_xticks([0, 10, 20, 30, 40]) 

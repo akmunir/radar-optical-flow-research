@@ -45,6 +45,7 @@
 #define SENSOR_TIMEOUT_MS  (1000U)
 #define MAX_DATA_ENTRY_LEN (15U) // "-32000+-32000i" + zero termination
 #define MAX_SWEEP_POINTS (260U)
+#define WAIT_PERIOD (5.0)
 
 FILE *fileptrBaseline;
 FILE *fileptrMeasure;
@@ -55,10 +56,15 @@ char *logFile2 = "./output/t1_data_v11_measurement.txt";
 typedef struct {
 	float real[MAX_SWEEP_POINTS];
 	float imag[MAX_SWEEP_POINTS];
+	float std_real[MAX_SWEEP_POINTS];
+	float std_imag[MAX_SWEEP_POINTS];
 	uint16_t sweep_length;
 	uint32_t frames_collected;
 	uint32_t frames_required;
+	float all_frame_data_real[100U][MAX_SWEEP_POINTS]; // hard coded required num of frames for now
+	float all_frame_data_imag[100U][MAX_SWEEP_POINTS];
 	bool complete;
+
 } iq_baseline_t;
 
 static void set_config(acc_config_t *config);
@@ -86,18 +92,20 @@ static void record_baseline(iq_baseline_t             *baseline,
 {
 	for (uint16_t i = 0; i < baseline->sweep_length; i++)
 	{
-		
 		float r_sum = 0.0f;
 		float i_sum = 0.0f;
 
 		for (uint16_t s = 0; s < sweeps_per_frame; s++)
 		{
 			uint16_t point_offset = s * baseline->sweep_length + i;
+			baseline->all_frame_data_real[baseline->frames_collected][i] = (float)frame[point_offset].real;
+			baseline->all_frame_data_imag[baseline->frames_collected][i] = (float)frame[point_offset].imag;
 			r_sum += (float)frame[point_offset].real;
 			i_sum += (float)frame[point_offset].imag;
 			
 		}
-
+		baseline->all_frame_data_real[baseline->frames_collected][i] = r_sum / (float)sweeps_per_frame;
+		baseline->all_frame_data_imag[baseline->frames_collected][i] = i_sum / (float)sweeps_per_frame;
 		baseline->real[i] += r_sum / (float)sweeps_per_frame;
 		baseline->imag[i] += i_sum / (float)sweeps_per_frame;
 	}
@@ -106,12 +114,51 @@ static void record_baseline(iq_baseline_t             *baseline,
 
 	if (baseline->frames_collected >= baseline->frames_required)
 	{
+		int count = 0;
+		float std_sum_real = 0.0f;
+		float std_sum_imag = 0.0f;
+		
 		for (uint16_t i = 0; i < baseline->sweep_length; i++)
 		{
+			float orig_real = baseline->real[i];
+			float orig_imag = baseline->imag[i];
+
+			//calculate mean IQ point for each distance point
 			baseline->real[i] /= (float)baseline->frames_required;
 			baseline->imag[i] /= (float)baseline->frames_required;
+			
 		}
+		
+		for (uint8_t j = 0; j < baseline->frames_required; j++)
+		{
+			for (uint16_t i = 0; i < baseline->sweep_length; i++)
+			{
+				float current_real = 0.0f;
+				float current_imag = 0.0f;
+
+				current_real = baseline->all_frame_data_real[j][i];
+				current_imag = baseline->all_frame_data_imag[j][i];
+				float curr_std_real_term = baseline->real[i] - current_real;
+				float curr_std_imag_term = baseline->imag[i] - current_imag;
+				curr_std_real_term = curr_std_real_term * curr_std_real_term;
+				curr_std_imag_term = curr_std_imag_term * curr_std_imag_term;
+				baseline->std_real[i] += curr_std_real_term;
+				baseline->std_imag[i] += curr_std_imag_term;
+			}
+
+		}
+		//calculate standard deviation for real terms
+		for (uint16_t i = 0; i < baseline->sweep_length; i++) {
+			baseline->std_real[i] /= baseline->frames_required;
+			baseline->std_imag[i] /= baseline->frames_required;
+			baseline->std_real[i] = sqrt(baseline->std_real[i]);
+			baseline->std_imag[i] = sqrt(baseline->std_imag[i]);
+			printf("real: %f\n imag %f\n", baseline->std_real[i], baseline->std_imag[i]);
+		}
+
+		// calculate standard deviation for imag terms
 		baseline->complete = true;
+		printf("standard deviation real: %f \nstandard deviation imag %f\n", std_sum_real, std_sum_imag);
 		printf("Baseline Recorded, 10 seconds to add object\n");
 	}
 }
@@ -210,6 +257,12 @@ int main(int argc, char *argv[])
 	baseline.frames_required = 100U;
 	baseline.complete = false;
 	baseline.frames_collected = 0;
+	for (uint16_t i = 0; i < baseline.sweep_length; i++) {
+		baseline.real[i] = 0.0f;
+		baseline.imag[i] = 0.0f;
+		baseline.std_real[i] = 0.0f;
+		baseline.std_imag[i] = 0.0f;
+	}
 	bool addPeriod = false;
 	struct timespec temp;
 	struct timespec elapsed = getElapsedTime(start_time, curr_time);
@@ -267,7 +320,8 @@ int main(int argc, char *argv[])
 		printf("start timestamp fail");
 		return 0;
 	}
-	while (elapsedTime < 20.0)
+	elapsedTime = 0;
+	while (elapsedTime < 8.0)
 	{
 		if (!acc_sensor_measure(sensor))
 		{
@@ -312,7 +366,7 @@ int main(int argc, char *argv[])
 		}
 		else
 		{
-			if (!(elapsedTime < 15.0)) {
+			if (!(elapsedTime < 2.0)) {
 				printf("measuring \n");
 				log_radar_measurements(config, &proc_result, &proc_meta, &baseline, fileptrMeasure);
 			}
