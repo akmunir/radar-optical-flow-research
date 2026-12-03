@@ -3,7 +3,7 @@ import numpy as np
 from scipy.signal import find_peaks
 import math
 
-fileName = "./output/t1_data_v11_measurement"
+fileName = "./output/t1_data_v12_measurement"
 
 x0Axis = []
 x1Axis = []
@@ -134,9 +134,8 @@ def plotSweepsAvg(f):
     plt.figure(1)
     fig, axs = plt.subplots(2, 1, figsize=(10, 6))
     #maxAmplitude = np.max(y0Axis);
-    #axs[0].set_yticks([0, 10, 20, 30, 40, 50, 60, 70, 80])
     #axs[0].set_xticks(np.arange(0, 1.5, 0.1))
-    points = find_peaks(y0Axis, height = 50)
+    points = find_peaks(y0Axis, height = 100)
     for i in points[0]: 
         axs[0].plot(x0Axis[i], y0Axis[i], "x", color="red")
         axs[0].annotate(
@@ -151,7 +150,6 @@ def plotSweepsAvg(f):
     axs[0].set_ylabel("Amplitude")
     axs[0].set_yticks([0, 10, 20, 30, 40, 50, 60, 70, 80])
     #maxAmplitude = np.max(y1Axis);
-    #axs[1].set_yticks([0, 10, 20, 30, 40, 50, 60, 70, 80])
     #axs[1].set_xticks(np.arange(0, 150, 10)) 
     #axs[1].set_xticks([0, 10, 20, 30, 40]) 
     axs[1].plot(x1Axis, y1Axis, color="orange")
@@ -159,7 +157,7 @@ def plotSweepsAvg(f):
     axs[1].set_xlabel("Distance (cm)")
     axs[1].set_ylabel("Amplitude")
     axs[1].set_yticks([0, 10, 20, 30, 40, 50, 60, 70, 80])
-    points = find_peaks(y1Axis, height = 50)
+    points = find_peaks(y1Axis, height = 200)
     for i in points[0]: 
         axs[1].plot(x1Axis[i], y1Axis[i], "x", color="red")
         axs[1].annotate(

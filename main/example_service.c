@@ -51,7 +51,7 @@ FILE *fileptrBaseline;
 FILE *fileptrMeasure;
 struct timespec start_time;
 char *logFile1 = "./output/t1_data_v10_baseline.txt";
-char *logFile2 = "./output/t1_data_v11_measurement.txt";
+char *logFile2 = "./output/t1_data_v12_measurement.txt";
 
 typedef struct {
 	float real[MAX_SWEEP_POINTS];
@@ -155,6 +155,7 @@ static void record_baseline(iq_baseline_t             *baseline,
 			baseline->std_imag[i] = sqrt(baseline->std_imag[i]);
 			printf("real: %f\n imag %f\n", baseline->std_real[i], baseline->std_imag[i]);
 		}
+
 
 		// calculate standard deviation for imag terms
 		baseline->complete = true;
@@ -517,8 +518,9 @@ static void log_radar_measurements(const acc_config_t        *config,
 			{
 				uint16_t point_offset = sweep_idx * sweep_length + point_in_sweep;
 
-				float diff_real = (float)frame[point_offset].real - baseline->real[point_in_sweep];
-				float diff_imag = (float)frame[point_offset].imag - baseline->imag[point_in_sweep];
+				
+				float diff_real = (float)frame[point_offset].real - (baseline->real[point_in_sweep]);
+				float diff_imag = (float)frame[point_offset].imag - (baseline->imag[point_in_sweep]);
 
 				diff_real_acc += diff_real;
 				diff_imag_acc += diff_imag;
@@ -539,12 +541,11 @@ static void log_radar_measurements(const acc_config_t        *config,
 				        out_real, sign, out_imag,
 				        ((sweep_idx + 1 == sweeps_per_frame) ? "" : ", "));
 			}
-
+			
 			/* Calculate amplitude from the coherent mean of the subtracted sweeps */
 			float    mean_real    = diff_real_acc / (float)sweeps_per_frame;
 			float    mean_imag    = diff_imag_acc / (float)sweeps_per_frame;
 			uint32_t iq_point_abs = (uint32_t)lroundf(sqrtf(mean_real * mean_real + mean_imag * mean_imag));
-
 			if (clock_gettime(CLOCK_MONOTONIC, &timestamp) != 0)
 			{
 				printf("current timestamp fail\n");
