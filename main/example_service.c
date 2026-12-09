@@ -322,7 +322,7 @@ int main(int argc, char *argv[])
 		return 0;
 	}
 	elapsedTime = 0;
-	while (elapsedTime < 8.0)
+	while (elapsedTime < 35.0)
 	{
 		if (!acc_sensor_measure(sensor))
 		{
@@ -367,7 +367,7 @@ int main(int argc, char *argv[])
 		}
 		else
 		{
-			if (!(elapsedTime < 2.0)) {
+			if (!(elapsedTime < 20.0)) {
 				printf("measuring \n");
 				log_radar_measurements(config, &proc_result, &proc_meta, &baseline, fileptrMeasure);
 			}
@@ -391,23 +391,26 @@ int main(int argc, char *argv[])
 
 static void set_config(acc_config_t *config)
 {
-	acc_config_num_subsweeps_set(config, 2);
+	acc_config_num_subsweeps_set(config, 1);
+	
 
-	// Subsweep 0: ~0.10 m to ~0.39 m in 1.0 cm steps
-	acc_config_subsweep_start_point_set(config, 40, 0);    // 40 * 2.5 mm ≈ 0.10 m
+	// Subsweep 0: 0.
+	acc_config_subsweep_start_point_set(config, 50, 0);    // 50 * 2.5 mm = 0.125 m start point
 	acc_config_subsweep_step_length_set(config, 4, 0);     // 1.0 cm spacing
-	acc_config_subsweep_num_points_set(config, 30, 0);     // 40 + 29*4 = 156 -> ~0.39 m
-	acc_config_subsweep_profile_set(config, ACC_CONFIG_PROFILE_2, 0);
+	acc_config_subsweep_num_points_set(config, 150, 0);     // 40 + 29*4 = 156 -> ~0.39 m
+	acc_config_subsweep_profile_set(config, ACC_CONFIG_PROFILE_3, 0);
 	acc_config_subsweep_hwaas_set(config, 16, 0);
 	acc_config_subsweep_receiver_gain_set(config, 16, 0);
+	//acc_config_subsweep_iq_imbalance_compensation_set(true);
+
 
 	// Subsweep 1: 0.40 m to 1.00 m in 2.0 cm steps
-	acc_config_subsweep_start_point_set(config, 160, 1);   // 160 * 2.5 mm ≈ 0.40 m
-	acc_config_subsweep_step_length_set(config, 4, 1);     // 2.0 cm spacing
-	acc_config_subsweep_num_points_set(config, 61, 1);     // 160 + 30*8 = 400 -> ~1.00 m
-	acc_config_subsweep_profile_set(config, ACC_CONFIG_PROFILE_3, 1);
-	acc_config_subsweep_hwaas_set(config, 16, 1);
-	acc_config_subsweep_receiver_gain_set(config, 16, 1);
+	// acc_config_subsweep_start_point_set(config, 160, 1);   // 160 * 2.5 mm ≈ 0.40 m
+	// acc_config_subsweep_step_length_set(config, 4, 1);     // 2.0 cm spacing
+	// acc_config_subsweep_num_points_set(config, 61, 1);     // 160 + 30*8 = 400 -> 1.00 m
+	// acc_config_subsweep_profile_set(config, ACC_CONFIG_PROFILE_3, 1);
+	// acc_config_subsweep_hwaas_set(config, 16, 1);
+	// acc_config_subsweep_receiver_gain_set(config, 16, 1);
 
 	
 	acc_config_sweeps_per_frame_set(config, 1);
