@@ -171,20 +171,13 @@ def plotSweepsAvg(f):
     plt.tight_layout()
     plt.savefig(f, dpi=300)
 
-def plotMeanSweepAvgAmplitude(f):
+def plotMeanSweepAvgAmp(f):
     distance = ""
-    IQVal = ""
-    amplitude = 0
+    ampVal = ""
     subsweep0 = {}
     subsweep1 = {}
-    distanceXAxis = [];
-    amplitudeSweep0 = [];
-    amplitudeSweep1 = [];
-    phaseArrSweep0 = []
-    phaseArrSweep1 = []
-    index = 0;
     subsweepIndex = 0
-    with open(f) as file: 
+    with open(f) as file:
         for x in file:
             chars = [*x]
             if chars[2] == 'd' or chars[0] == 'E':
@@ -192,80 +185,57 @@ def plotMeanSweepAvgAmplitude(f):
             if (chars[9].isdigit()):
                 subsweepIndex = int(chars[9])
             if chars[0].isdigit():
-                #print("passed check")
                 for y in range(8):
                     distance += chars[y]
-                #print(float(distance))
                 if float(distance) < 0.18 or float(distance) > 0.6:
                     distance = ""
-                    IQVal = ""
+                    ampVal = ""
                     continue
-                i = x.rfind(']')
-                i += 3
-                while chars[i] != ',':
-                    amplitude += chars[i]
-                    i += 1
                 if (subsweepIndex == 0):
                     subsweep0.setdefault(float(distance), [])
                 if (subsweepIndex == 1):
                     subsweep1.setdefault(float(distance), [])
-                #print(subsweep0.keys())
-                    #print(distance)
-                #distanceXAxis.append(float(distance.strip()))
-                i = x.rfind('[')
-                i += 1
-                while chars[i] != ']':
-                    IQVal += chars[i]
-                    i += 1
-            
-                #amplitudeYAxis.append(int(amplitude.strip()))
-                #index += 1
+
+                # Grab the Amplitude column immediately after '], '
+                ampVal = x.split("]")[1].split(",")[1].strip()
+
+                if (subsweepIndex == 0):
+                    subsweep0[float(distance)].append(float(ampVal))
+                if (subsweepIndex == 1):
+                    subsweep1[float(distance)].append(float(ampVal))
                 distance = ""
-                IQVal = ""
-    f = fileName + "_plot.png"
-    plt.figure(1)
-    fig, axs = plt.subplots(2, 1, figsize=(10, 6))
+                ampVal = ""
+
+    outFile = fileName + "_amp_plot.png"
+    fig, ax = plt.subplots(figsize=(10, 4))
     x0Axis = []
     y0Axis = []
     x1Axis = []
     y1Axis = []
-    newSubsweep0, phaseArrSweep0 = getMeanIQValues(subsweep0)
-    newSubsweep1, phaseArrSweep1 = getMeanIQValues(subsweep1)
-    #print(subsweep0.items())
+
     for key, value in subsweep0.items():
         x0Axis.append(key)
-        newITerm = newSubsweep0[key][0]
-        newQTerm = newSubsweep0[key][1]
-        amplitude = math.sqrt((newITerm ** 2) + (newQTerm ** 2));
-        y0Axis.append(amplitude)
+        y0Axis.append(np.mean(value))
 
     for key, value in subsweep1.items():
         x1Axis.append(key)
-        newITerm = newSubsweep1[key][0]
-        newQTerm = newSubsweep1[key][1]
-        amplitude = math.sqrt((newITerm ** 2) + (newQTerm ** 2));
-        y1Axis.append(amplitude)    
+        y1Axis.append(np.mean(value))
 
-    axs[0].plot(x0Axis, y0Axis)
-    #axs[0].set_title("Mean Sweep")
-    axs[0].set_xlabel("Distance (m)")
-    axs[0].set_ylabel("Amplitude")
-    axs[1].scatter(x0Axis, phaseArrSweep0)
-    #axs[1].set_title("Phase")
-    axs[1].set_xlabel("Distance (m)")
-    axs[1].set_ylabel("Angle")
+    ax.plot(x0Axis, y0Axis)
+    ax.set_xlabel("Distance (m)")
+    ax.set_ylabel("Amplitude")
 
-    points = find_peaks(y0Axis, height = 100)
-    for i in points[0]: 
-            axs[0].plot(x0Axis[i], y0Axis[i], "x", color="red")
-            axs[0].annotate(
-            "(" + str((f"{x0Axis[i]:.2f}")) + "," + str((f"{y0Axis[i]:.0f}")) + ")", 
-            xy=(x0Axis[i], y0Axis[i]), 
-            xytext=(5, -5), 
+    points = find_peaks(y0Axis, height=50)
+    for i in points[0]:
+        ax.plot(x0Axis[i], y0Axis[i], "x", color="red")
+        ax.annotate(
+            "(" + str((f"{x0Axis[i]:.2f}")) + "," + str((f"{y0Axis[i]:.0f}")) + ")",
+            xy=(x0Axis[i], y0Axis[i]),
+            xytext=(5, -5),
             textcoords="offset points"
-            )
+        )
     plt.tight_layout()
-    plt.savefig(f, dpi=300)
+    plt.savefig(outFile, dpi=300)
 
 def plotMeanSweepAvgIQ(f):
     distance = ""
@@ -413,6 +383,7 @@ def getMeanIQValues(subsweep):
 plt.clf()
 # base0, base1 = getBaselineSweep("./output/t1_data_v10_baseline.txt")
 plotMeanSweepAvgIQ(fileName + ".txt")
+plotMeanSweepAvgAmp(fileName + ".txt")
 #plotSweepsAvg(fileName + ".txt")
 #print("b: " + str(len(baselineY0Axis)))
 
