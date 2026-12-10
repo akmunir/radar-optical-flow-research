@@ -50,7 +50,7 @@
 FILE *fileptrBaseline;
 FILE *fileptrMeasure;
 struct timespec start_time;
-char *logFile1 = "./output/t1_data_v10_baseline.txt";
+char *logFile1 = "./output/recorded_baseline.txt";
 char *logFile2 = "./output/t1_data_v12_measurement.txt";
 
 typedef struct {
@@ -322,7 +322,7 @@ int main(int argc, char *argv[])
 		return 0;
 	}
 	elapsedTime = 0;
-	while (elapsedTime < 35.0)
+	while (elapsedTime < 60.0)
 	{
 		if (!acc_sensor_measure(sensor))
 		{
@@ -367,7 +367,7 @@ int main(int argc, char *argv[])
 		}
 		else
 		{
-			if (!(elapsedTime < 20.0)) {
+			if (!(elapsedTime < 40.0)) {
 				printf("measuring \n");
 				log_radar_measurements(config, &proc_result, &proc_meta, &baseline, fileptrMeasure);
 			}
@@ -395,10 +395,10 @@ static void set_config(acc_config_t *config)
 	
 
 	// Subsweep 0: 0.
-	acc_config_subsweep_start_point_set(config, 50, 0);    // 50 * 2.5 mm = 0.125 m start point
+	acc_config_subsweep_start_point_set(config, 30, 0);    // 50 * 2.5 mm = 0.075m start point
 	acc_config_subsweep_step_length_set(config, 4, 0);     // 1.0 cm spacing
 	acc_config_subsweep_num_points_set(config, 150, 0);     // 40 + 29*4 = 156 -> ~0.39 m
-	acc_config_subsweep_profile_set(config, ACC_CONFIG_PROFILE_3, 0);
+	acc_config_subsweep_profile_set(config, ACC_CONFIG_PROFILE_2, 0);
 	acc_config_subsweep_hwaas_set(config, 16, 0);
 	acc_config_subsweep_receiver_gain_set(config, 16, 0);
 	//acc_config_subsweep_iq_imbalance_compensation_set(true);
