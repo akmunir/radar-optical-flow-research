@@ -52,6 +52,8 @@ FILE *fileptrMeasure;
 struct timespec start_time;
 char *logFile1 = "./output/recorded_baseline.txt";
 char *logFile2 = "./output/t1_data_v12_measurement.txt";
+float addObjectPeriod = 5.0f;
+float measurementTime = 10.0f;
 
 typedef struct {
 	float real[MAX_SWEEP_POINTS];
@@ -322,7 +324,7 @@ int main(int argc, char *argv[])
 		return 0;
 	}
 	elapsedTime = 0;
-	while (elapsedTime < 60.0)
+	while (elapsedTime < measurementTime)
 	{
 		if (!acc_sensor_measure(sensor))
 		{
@@ -367,7 +369,7 @@ int main(int argc, char *argv[])
 		}
 		else
 		{
-			if (!(elapsedTime < 40.0)) {
+			if (!(elapsedTime < addObjectPeriod)) {
 				printf("measuring \n");
 				log_radar_measurements(config, &proc_result, &proc_meta, &baseline, fileptrMeasure);
 			}
