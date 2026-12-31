@@ -35,7 +35,7 @@ SRCS = distance_detection_iq_data_print.c \
 
 TARGET = object_detector
 
-SRCS = example_service.c \
+SRCS = main.c \
        $(SDK_DIR)/source/integration/acc_board_xe121.c \
        $(SDK_DIR)/source/integration/acc_integration_linux.c \
        $(SDK_DIR)/source/integration/acc_integration_log.c \

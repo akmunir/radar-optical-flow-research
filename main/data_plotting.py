@@ -261,7 +261,7 @@ def plotMeanSweepAvgIQ(f):
                 for y in range(8):
                     distance += chars[y]
                 #print(float(distance))
-                if float(distance) < 0.18 or float(distance) > 0.6:
+                if float(distance) < 0.18:
                     distance = ""
                     IQVal = ""
                     continue
@@ -281,6 +281,7 @@ def plotMeanSweepAvgIQ(f):
                     subsweep0[float(distance)].append(IQVal.strip())
                 if (subsweepIndex == 1):
                     subsweep1[float(distance)].append(IQVal.strip())
+                #i = x.rfind()
                 #amplitudeYAxis.append(int(amplitude.strip()))
                 #index += 1
                 distance = ""
@@ -318,7 +319,7 @@ def plotMeanSweepAvgIQ(f):
     axs[1].set_xlabel("Distance (m)")
     axs[1].set_ylabel("Angle")
 
-    points = find_peaks(y0Axis, height = 50)
+    points = find_peaks(y0Axis, height = 200)
     for i in points[0]: 
             axs[0].plot(x0Axis[i], y0Axis[i], "x", color="red")
             axs[0].annotate(
@@ -383,7 +384,7 @@ def getMeanIQValues(subsweep):
 plt.clf()
 # base0, base1 = getBaselineSweep("./output/t1_data_v10_baseline.txt")
 plotMeanSweepAvgIQ(fileName + ".txt")
-plotMeanSweepAvgAmp(fileName + ".txt")
+#plotMeanSweepAvgAmp(fileName + ".txt")
 #plotSweepsAvg(fileName + ".txt")
 #print("b: " + str(len(baselineY0Axis)))
 

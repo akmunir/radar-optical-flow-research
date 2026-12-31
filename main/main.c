@@ -52,19 +52,20 @@ FILE *fileptrMeasure;
 struct timespec start_time;
 char *logFile1 = "./output/recorded_baseline.txt";
 char *logFile2 = "./output/t1_data_v12_measurement.txt";
-float addObjectPeriod = 5.0f;
-float measurementTime = 10.0f;
+float addObjectPeriod = 120.0f;
+float measurementTime = 130.0f;
 
 typedef struct {
-	float real[MAX_SWEEP_POINTS];
-	float imag[MAX_SWEEP_POINTS];
-	float std_real[MAX_SWEEP_POINTS];
-	float std_imag[MAX_SWEEP_POINTS];
+	float real[MAX_SWEEP_POINTS]; // hard coded required num of frames for now, should be dynamically allocated in the future
+	float imag[MAX_SWEEP_POINTS]; // hard coded required num of frames for now, should be dynamically allocated in the future
+	float std_real[MAX_SWEEP_POINTS]; // hard coded required num of frames for now, should be dynamically allocated in the future
+	float std_imag[MAX_SWEEP_POINTS]; // hard coded required num of frames for now, should be dynamically allocated in the future
+	uint16_t phase_angle[MAX_SWEEP_POINTS];
 	uint16_t sweep_length;
 	uint32_t frames_collected;
 	uint32_t frames_required;
-	float all_frame_data_real[100U][MAX_SWEEP_POINTS]; // hard coded required num of frames for now
-	float all_frame_data_imag[100U][MAX_SWEEP_POINTS];
+	float all_frame_data_real[100U][MAX_SWEEP_POINTS]; // hard coded required num of frames for now, should be dynamically allocated in the future
+	float all_frame_data_imag[100U][MAX_SWEEP_POINTS]; // hard coded required num of frames for now, should be dynamically allocated in the future	
 	bool complete;
 
 } iq_baseline_t;
@@ -110,6 +111,7 @@ static void record_baseline(iq_baseline_t             *baseline,
 		baseline->all_frame_data_imag[baseline->frames_collected][i] = i_sum / (float)sweeps_per_frame;
 		baseline->real[i] += r_sum / (float)sweeps_per_frame;
 		baseline->imag[i] += i_sum / (float)sweeps_per_frame;
+		
 	}
 
 	baseline->frames_collected++;
@@ -128,7 +130,8 @@ static void record_baseline(iq_baseline_t             *baseline,
 			//calculate mean IQ point for each distance point
 			baseline->real[i] /= (float)baseline->frames_required;
 			baseline->imag[i] /= (float)baseline->frames_required;
-			
+			baseline->phase_angle[i] = atan2f(baseline->imag[i], baseline->real[i]);
+			baseline->phase_angle[i] = (baseline->phase_angle[i] * 180) / 3.1415;
 		}
 		
 		for (uint8_t j = 0; j < baseline->frames_required; j++)
@@ -400,7 +403,7 @@ static void set_config(acc_config_t *config)
 	acc_config_subsweep_start_point_set(config, 30, 0);    // 50 * 2.5 mm = 0.075m start point
 	acc_config_subsweep_step_length_set(config, 4, 0);     // 1.0 cm spacing
 	acc_config_subsweep_num_points_set(config, 150, 0);     // 40 + 29*4 = 156 -> ~0.39 m
-	acc_config_subsweep_profile_set(config, ACC_CONFIG_PROFILE_2, 0);
+	acc_config_subsweep_profile_set(config, ACC_CONFIG_PROFILE_3, 0);
 	acc_config_subsweep_hwaas_set(config, 16, 0);
 	acc_config_subsweep_receiver_gain_set(config, 16, 0);
 	//acc_config_subsweep_iq_imbalance_compensation_set(true);
@@ -491,7 +494,7 @@ static void log_radar_measurements(const acc_config_t        *config,
 	uint16_t        sweep_length     = processing_metadata->frame_data_length / sweeps_per_frame;
 	struct timespec timestamp;
 
-	fprintf(fileptr, "BEGIN:Distance(m), [Frame], Amplitude, Timestamp\n");
+	fprintf(fileptr, "BEGIN:Distance(m), [Frame], Amplitude, Angle, Timestamp\n");
 
 	/* Loop over all subsweeps */
 	for (uint8_t subsweep_idx = 0; subsweep_idx < num_subsweeps; subsweep_idx++)
@@ -558,14 +561,16 @@ static void log_radar_measurements(const acc_config_t        *config,
 			struct timespec temp = getElapsedTime(start_time, timestamp);
 			double          time = temp.tv_sec + (temp.tv_nsec / 1000000000.0);
 
+			float base_angle = baseline->phase_angle[point_idx];
+
 			/* Print the point absolute value and timestamp */
-			fprintf(fileptr, "], %" PRIu32 ",  %.9fs\n", iq_point_abs, time);
+			fprintf(fileptr, "], %5" PRIu32 ", %5i, %5.9fs\n", iq_point_abs, base_angle, time);
 		}
 
 		fprintf(fileptr, "subsweep %i end\n", subsweep_idx);
 	}
 
-	fprintf(fileptr, "END:Distance(m), [Frame], Amplitude, Timestamp\n");
+	fprintf(fileptr, "END:Distance(m), [Frame], Amplitude, Angle, Timestamp\n");
 }
 
 
