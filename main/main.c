@@ -561,8 +561,8 @@ static void log_radar_measurements(const acc_config_t        *config,
 			struct timespec temp = getElapsedTime(start_time, timestamp);
 			double          time = temp.tv_sec + (temp.tv_nsec / 1000000000.0);
 
+			// float angle = baseline->phase_angle[point_idx];
 			float base_angle = baseline->phase_angle[point_idx];
-
 			/* Print the point absolute value and timestamp */
 			fprintf(fileptr, "], %5" PRIu32 ", %5i, %5.9fs\n", iq_point_abs, base_angle, time);
 		}
